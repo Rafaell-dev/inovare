@@ -1,5 +1,55 @@
 import type { NextAuthConfig } from "next-auth";
 
+function isLocalHostname(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return (
+    lower === "localhost" ||
+    lower === "127.0.0.1" ||
+    lower === "0.0.0.0" ||
+    lower === "[::1]"
+  );
+}
+
+/**
+ * Resolve a origem pública real da requisição atrás de proxy reverso (Nginx/Caddy/Traefik).
+ * Evita redirecionamentos para http://localhost:3000 em produção.
+ */
+function resolvePublicOrigin(request: Request & { nextUrl: URL }): string {
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  const hostHeader = request.headers.get("host")?.split(",")[0]?.trim();
+  const requestHost = forwardedHost || hostHeader || request.nextUrl.host;
+  const requestHostname = requestHost.split(":")[0] ?? "";
+
+  const forwardedProto = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim();
+
+  const envUrl = process.env.AUTH_URL || process.env.NEXTAUTH_URL;
+  if (envUrl) {
+    try {
+      const parsed = new URL(envUrl);
+      // Ignora env com localhost quando a requisição chegou por domínio público real
+      if (!isLocalHostname(parsed.hostname) || isLocalHostname(requestHostname)) {
+        return parsed.origin;
+      }
+    } catch {
+      // ignora URL inválida e usa cabeçalhos da requisição
+    }
+  }
+
+  const proto =
+    forwardedProto ||
+    (isLocalHostname(requestHostname)
+      ? request.nextUrl.protocol.replace(":", "")
+      : "https");
+
+  return `${proto}://${requestHost}`;
+}
+
 export const authConfig = {
   pages: {
     signIn: "/login",
@@ -9,18 +59,21 @@ export const authConfig = {
   },
   trustHost: true,
   callbacks: {
-    authorized({ auth, request: { nextUrl } }) {
+    authorized({ auth, request }) {
       const isLoggedIn = !!auth?.user;
-      const pathname = nextUrl.pathname;
+      const { pathname, search } = request.nextUrl;
 
       const isPublicRoute =
         pathname.startsWith("/login") ||
         pathname.startsWith("/cadastro") ||
-        pathname.startsWith("/api/auth");
+        pathname.startsWith("/api/auth") ||
+        pathname.startsWith("/api/health");
+
+      const publicOrigin = resolvePublicOrigin(request);
 
       if (isPublicRoute) {
         if (isLoggedIn && (pathname === "/login" || pathname === "/cadastro")) {
-          return Response.redirect(new URL("/", nextUrl));
+          return Response.redirect(new URL("/", publicOrigin));
         }
         return true;
       }
@@ -29,7 +82,12 @@ export const authConfig = {
         if (pathname.startsWith("/api/")) {
           return Response.json({ error: "Não autenticado" }, { status: 401 });
         }
-        return false;
+        const loginUrl = new URL("/login", publicOrigin);
+        const callbackPath = `${pathname}${search}`;
+        if (callbackPath && callbackPath !== "/login") {
+          loginUrl.searchParams.set("callbackUrl", callbackPath);
+        }
+        return Response.redirect(loginUrl);
       }
 
       return true;

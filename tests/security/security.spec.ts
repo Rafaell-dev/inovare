@@ -99,6 +99,22 @@ describe("Auditoria de Segurança — Inovare Nova Jornada", () => {
     expect([302, 303, 307, 308]).toContain(pageRes.status);
     expect(pageRes.headers.get("location") ?? "").toContain("/login");
 
+    // Atrás de proxy reverso em produção, nunca pode redirecionar para localhost:3000
+    const proxiedRes = await fetch(`${BASE_URL}/`, {
+      redirect: "manual",
+      headers: {
+        "x-forwarded-host": "jornada.inovaregaranhuns.com.br",
+        "x-forwarded-proto": "https",
+      },
+    });
+    expect([302, 303, 307, 308]).toContain(proxiedRes.status);
+    const proxiedLoc = proxiedRes.headers.get("location") ?? "";
+    expect(proxiedLoc).toContain("https://jornada.inovaregaranhuns.com.br/login");
+    expect(proxiedLoc).not.toContain("localhost");
+
+    const healthRes = await fetch(`${BASE_URL}/api/health`);
+    expect(healthRes.status).toBe(200);
+
     const docRes = await fetch(`${BASE_URL}/api/documents/generate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
