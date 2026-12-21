@@ -1,0 +1,156 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum ActivityType {
+  GERAL
+  COMERCIO
+}
+
+enum NightMode {
+  URBANO
+  RURAL_LAVOURA
+  RURAL_PECUARIA
+}
+
+enum EmployeeRegime {
+  COMUM
+  ESCALA_12X36
+  TELEMARKETING
+  JORNADA_ESPECIAL
+  FORA_DA_BASE
+}
+
+enum RuleMode {
+  AUTO
+  PRE_2026
+  TRANSITION_42
+  FINAL_40
+}
+
+enum ScheduleEntryType {
+  WORK
+  OFF
+  HOLIDAY_OFF
+  VACATION
+  LEAVE
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         UserRole  @default(USER)
+  companies    Company[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Company {
+  id                 String        @id @default(cuid())
+  userId             String
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name               String
+  cnpj               String        @default("")
+  address            String        @default("")
+  cityState          String        @default("Garanhuns/PE")
+  representativeName String        @default("")
+  representativeRole String        @default("")
+  activityType       ActivityType  @default(GERAL)
+  extraHourPct       Float         @default(50)
+  nightExtraPct      Float         @default(20)
+  nightMode          NightMode     @default(URBANO)
+  logoDataUrl        String?
+  shifts             Shift[]
+  employees          Employee[]
+  monthConfigs       MonthConfig[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([userId])
+}
+
+model Shift {
+  id              String          @id @default(cuid())
+  companyId       String
+  company         Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  code            String
+  name            String
+  startTime       String
+  endTime         String
+  breakMinutes    Int             @default(60)
+  defaultFor      Employee[]      @relation("DefaultShift")
+  scheduleEntries ScheduleEntry[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([companyId])
+}
+
+model Employee {
+  id                String          @id @default(cuid())
+  companyId         String
+  company           Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name              String
+  cpf               String          @default("")
+  role              String          @default("")
+  admissionDate     String          @default("")
+  salary            Float           @default(0)
+  customWeeklyHours Float?
+  defaultShiftId    String?
+  defaultShift      Shift?          @relation("DefaultShift", fields: [defaultShiftId], references: [id], onDelete: SetNull)
+  isWoman           Boolean         @default(false)
+  regime            EmployeeRegime  @default(COMUM)
+  scheduleEntries   ScheduleEntry[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([companyId])
+}
+
+model MonthConfig {
+  id                       String   @id @default(cuid())
+  companyId                String
+  company                  Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  yearMonth                String
+  ruleMode                 RuleMode @default(AUTO)
+  allow8h24                Boolean  @default(false)
+  hasCompensationAgreement Boolean  @default(false)
+  allowSpreadRest          Boolean  @default(false)
+  customHolidays           String[] @default([])
+  removedHolidays          String[] @default([])
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  @@unique([companyId, yearMonth])
+}
+
+model ScheduleEntry {
+  id          String            @id @default(cuid())
+  employeeId  String
+  employee    Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date        String
+  type        ScheduleEntryType @default(WORK)
+  shiftId     String?
+  shift       Shift?            @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  customStart String?
+  customEnd   String?
+  customBreak Int?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@unique([employeeId, date])
+  @@index([employeeId, date])
+}

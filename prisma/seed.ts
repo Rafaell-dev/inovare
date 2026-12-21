@@ -1,0 +1,148 @@
+import { PrismaClient, EmployeeRegime, ActivityType, RuleMode } from "@prisma/client";
+import bcrypt from "bcryptjs";
+
+const prisma = new PrismaClient();
+
+async function main() {
+  const email = (process.env.SEED_ADMIN_EMAIL || "admin@inovaregaranhuns.com.br").toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD || "Inovare@2026";
+  const name = process.env.SEED_ADMIN_NAME || "Administrador Inovare";
+
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  const user = await prisma.user.upsert({
+    where: { email },
+    update: {},
+    create: {
+      name,
+      email,
+      passwordHash,
+      role: "ADMIN",
+    },
+  });
+
+  const existingCompany = await prisma.company.findFirst({
+    where: { userId: user.id },
+  });
+
+  if (!existingCompany) {
+    const company = await prisma.company.create({
+      data: {
+        userId: user.id,
+        name: "Loja Exemplo Ltda",
+        cnpj: "12.345.678/0001-99",
+        address: "R. Gen. Manoel Rabêlo, 66 - A, Heliópolis",
+        cityState: "Garanhuns/PE",
+        representativeName: "Diana Silva",
+        representativeRole: "Sócia-Administradora",
+        activityType: ActivityType.COMERCIO,
+        extraHourPct: 50,
+        nightExtraPct: 20,
+      },
+    });
+
+    const shiftM = await prisma.shift.create({
+      data: {
+        companyId: company.id,
+        code: "M",
+        name: "Comercial",
+        startTime: "08:00",
+        endTime: "17:00",
+        breakMinutes: 60,
+      },
+    });
+
+    const shiftT = await prisma.shift.create({
+      data: {
+        companyId: company.id,
+        code: "T",
+        name: "Tarde",
+        startTime: "13:00",
+        endTime: "21:24",
+        breakMinutes: 60,
+      },
+    });
+
+    await prisma.shift.create({
+      data: {
+        companyId: company.id,
+        code: "N",
+        name: "Noite",
+        startTime: "22:00",
+        endTime: "05:00",
+        breakMinutes: 60,
+      },
+    });
+
+    const shiftP = await prisma.shift.create({
+      data: {
+        companyId: company.id,
+        code: "P",
+        name: "Plantão 12h",
+        startTime: "07:00",
+        endTime: "19:00",
+        breakMinutes: 60,
+      },
+    });
+
+    await prisma.employee.createMany({
+      data: [
+        {
+          companyId: company.id,
+          name: "Ana Souza",
+          cpf: "111.222.333-44",
+          role: "Vendedora",
+          admissionDate: "2024-03-01",
+          salary: 2400,
+          defaultShiftId: shiftM.id,
+          isWoman: true,
+          regime: EmployeeRegime.COMUM,
+        },
+        {
+          companyId: company.id,
+          name: "Bruno Lima",
+          cpf: "222.333.444-55",
+          role: "Caixa",
+          admissionDate: "2023-08-15",
+          salary: 2100,
+          defaultShiftId: shiftT.id,
+          isWoman: false,
+          regime: EmployeeRegime.COMUM,
+        },
+        {
+          companyId: company.id,
+          name: "Carla Dias",
+          cpf: "333.444.555-66",
+          role: "Vigilante",
+          admissionDate: "2025-01-10",
+          salary: 2800,
+          defaultShiftId: shiftP.id,
+          isWoman: true,
+          regime: EmployeeRegime.ESCALA_12X36,
+        },
+      ],
+    });
+
+    await prisma.monthConfig.create({
+      data: {
+        companyId: company.id,
+        yearMonth: "2027-01",
+        ruleMode: RuleMode.AUTO,
+        allow8h24: false,
+        hasCompensationAgreement: false,
+        allowSpreadRest: false,
+      },
+    });
+  }
+
+  console.log(`Seed concluído com sucesso para ${email}`);
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
