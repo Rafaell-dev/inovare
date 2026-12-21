@@ -1,0 +1,168 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 213 55% 16%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 213 55% 16%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 213 55% 16%;
+
+  /* Azul Marinho Inovare #0D3B77 */
+  --primary: 213 80% 26%;
+  --primary-foreground: 0 0% 100%;
+
+  /* Laranja Inovare #E4770C */
+  --secondary: 30 90% 47%;
+  --secondary-foreground: 0 0% 100%;
+
+  /* Neutros frios Inovare */
+  --muted: 214 30% 96%;
+  --muted-foreground: 213 22% 38%;
+
+  --accent: 30 90% 47%;
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 76% 48%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 214 30% 91%;
+  --input: 214 30% 88%;
+  --ring: 213 80% 26%;
+
+  --radius: 0.625rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-raleway), system-ui, sans-serif;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .inovare-gradient {
+    background: linear-gradient(145deg, #0d3b77 0%, #092243 100%);
+  }
+
+  .inovare-orange-gradient {
+    background: linear-gradient(135deg, #e4770c 0%, #fe7001 100%);
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    height: 7px;
+    width: 7px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: hsl(214 24% 80%);
+    border-radius: 9999px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(213 22% 64%);
+  }
+}
+
+/* Elementos exclusivos de impressão ficam ocultos na tela */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 10mm 12mm 10mm;
+  }
+
+  @page landscape-sheet {
+    size: A4 landscape;
+    margin: 8mm 8mm 10mm 8mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #092243 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    font-size: 9pt;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-landscape {
+    page: landscape-sheet;
+    width: 100% !important;
+  }
+
+  .print-portrait {
+    width: 100% !important;
+  }
+
+  .page-break-after {
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .page-break-after:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .avoid-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  table {
+    border-collapse: collapse !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
