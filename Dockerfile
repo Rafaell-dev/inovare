@@ -31,10 +31,11 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
-COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
-RUN mkdir -p /app/node_modules/.bin && ln -s ../prisma/build/index.js /app/node_modules/.bin/prisma
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# Instala CLI Prisma 6.19.3 completo (com todas as dependências transitivas) para migrations/db push
+RUN npm install -g prisma@6.19.3 && npm cache clean --force
 
 USER nextjs
 EXPOSE 3000
