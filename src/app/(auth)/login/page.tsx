@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { INOVARE_BRAND } from "@/types/domain";
+import { LOGIN_ERROR_MESSAGES } from "@/lib/user-status";
 import { AuthBrandPanel } from "../auth-brand-panel";
 
 export default function LoginPage() {
@@ -19,6 +20,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("sessao") === "encerrada") {
+      toast.info("Sua sessão foi encerrada. Faça login novamente.");
+    }
+  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -36,7 +44,12 @@ export default function LoginPage() {
       });
 
       if (result?.error) {
-        toast.error("E-mail ou senha inválidos. Verifique suas credenciais.");
+        const statusMessage = result.code ? LOGIN_ERROR_MESSAGES[result.code] : undefined;
+        if (statusMessage) {
+          toast.warning(statusMessage, { duration: 8000 });
+        } else {
+          toast.error("E-mail ou senha inválidos. Verifique suas credenciais.");
+        }
         return;
       }
 
@@ -158,7 +171,7 @@ export default function LoginPage() {
                 href="/cadastro"
                 className="inline-flex items-center gap-1 font-semibold text-primary hover:text-[#E4770C] transition-colors"
               >
-                Criar conta
+                Solicitar acesso
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

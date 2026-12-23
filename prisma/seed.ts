@@ -8,7 +8,7 @@ async function main() {
   const password = process.env.SEED_ADMIN_PASSWORD || "Inovare@2026";
   const name = process.env.SEED_ADMIN_NAME || "Administrador Inovare";
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, 12);
 
   const user = await prisma.user.upsert({
     where: { email },
@@ -18,6 +18,7 @@ async function main() {
       email,
       passwordHash,
       role: "ADMIN",
+      status: "ACTIVE",
     },
   });
 

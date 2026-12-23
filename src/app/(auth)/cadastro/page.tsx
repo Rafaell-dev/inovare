@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import {
@@ -15,6 +13,9 @@ import {
   ArrowLeft,
   Eye,
   EyeOff,
+  Phone,
+  Building2,
+  Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,9 +24,11 @@ import { INOVARE_BRAND } from "@/types/domain";
 import { AuthBrandPanel } from "../auth-brand-panel";
 
 export default function CadastroPage() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [organizationName, setOrganizationName] = useState("");
+  const [submitted, setSubmitted] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -56,6 +59,8 @@ export default function CadastroPage() {
           name: name.trim(),
           email: email.trim().toLowerCase(),
           password,
+          phone: phone.trim(),
+          organizationName: organizationName.trim(),
         }),
       });
 
@@ -65,20 +70,10 @@ export default function CadastroPage() {
         return;
       }
 
-      toast.success("Conta criada! Entrando na plataforma...");
-      const loginResult = await signIn("credentials", {
-        email: email.trim().toLowerCase(),
-        password,
-        redirect: false,
-      });
-
-      if (loginResult?.error) {
-        router.push("/login");
-        return;
-      }
-
-      router.push("/");
-      router.refresh();
+      // Sem login automático: o acesso depende de liberação no painel administrativo.
+      setPassword("");
+      setConfirmPassword("");
+      setSubmitted(true);
     } catch {
       toast.error("Erro de comunicação ao criar conta. Tente novamente.");
     } finally {
@@ -108,14 +103,38 @@ export default function CadastroPage() {
             </span>
           </div>
 
+          {submitted ? (
+            <div className="rounded-2xl border border-border bg-white p-7 sm:p-8 shadow-sm space-y-5 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                <Clock className="h-7 w-7" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="font-heading text-2xl font-extrabold text-inovare-deep">
+                  Cadastro recebido!
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Sua conta <strong className="text-foreground">{email.trim().toLowerCase()}</strong>{" "}
+                  foi criada e está <strong className="text-foreground">aguardando liberação</strong>{" "}
+                  pela equipe administrativa. Assim que o acesso for aprovado, você poderá entrar com o
+                  e-mail e a senha cadastrados.
+                </p>
+              </div>
+              <Button asChild size="lg" className="w-full font-semibold">
+                <Link href="/login">
+                  <ArrowLeft className="h-4 w-4" />
+                  Voltar ao login
+                </Link>
+              </Button>
+            </div>
+          ) : (
           <div className="rounded-2xl border border-border bg-white p-7 sm:p-8 shadow-sm space-y-6">
             <div className="space-y-1.5">
               <div className="h-1 w-12 rounded-full bg-[#E4770C] mb-3" />
               <h2 className="font-heading text-2xl font-extrabold text-inovare-deep">
-                Criar conta
+                Solicitar acesso
               </h2>
               <p className="text-sm text-muted-foreground">
-                Comece com uma empresa e turnos padrão pré-configurados.
+                Preencha seus dados. O acesso é liberado após análise da equipe administrativa.
               </p>
             </div>
 
@@ -150,6 +169,41 @@ export default function CadastroPage() {
                     required
                     className="pl-9"
                   />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="phone">Telefone / WhatsApp</Label>
+                  <div className="relative">
+                    <Phone className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="(87) 9 0000-0000"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      autoComplete="tel"
+                      maxLength={30}
+                      className="pl-9"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="organizationName">Empresa / Escritório</Label>
+                  <div className="relative">
+                    <Building2 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="organizationName"
+                      type="text"
+                      placeholder="Nome da empresa"
+                      value={organizationName}
+                      onChange={(e) => setOrganizationName(e.target.value)}
+                      autoComplete="organization"
+                      maxLength={200}
+                      className="pl-9"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -217,7 +271,7 @@ export default function CadastroPage() {
                 ) : (
                   <>
                     <UserPlus className="h-4 w-4" />
-                    Criar conta e acessar
+                    Solicitar acesso
                   </>
                 )}
               </Button>
@@ -234,6 +288,7 @@ export default function CadastroPage() {
               </Link>
             </div>
           </div>
+          )}
 
           <p className="text-center text-xs text-muted-foreground">
             {INOVARE_BRAND.name} · {INOVARE_BRAND.website}

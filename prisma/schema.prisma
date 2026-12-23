@@ -13,6 +13,17 @@ enum UserRole {
   USER
 }
 
+/// Ciclo de vida do acesso do assinante.
+/// Novos cadastros públicos entram como PENDING (definido explicitamente no registro);
+/// o default ACTIVE existe para que usuários já existentes não percam acesso no `db push`.
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  REJECTED
+  EXPIRED
+}
+
 enum ActivityType {
   GERAL
   COMERCIO
@@ -48,14 +59,61 @@ enum ScheduleEntryType {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  name         String
-  email        String    @unique
-  passwordHash String
-  role         UserRole  @default(USER)
-  companies    Company[]
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                 String     @id @default(cuid())
+  name               String
+  email              String     @unique
+  passwordHash       String
+  role               UserRole   @default(USER)
+  status             UserStatus @default(ACTIVE)
+  /// Incrementado para invalidar todas as sessões (bloqueio, reset de senha, troca de papel)
+  sessionVersion     Int        @default(0)
+  phone              String?
+  organizationName   String?
+  signupNote         String?
+  approvedAt         DateTime?
+  approvedById       String?
+  statusReason       String?
+  accessExpiresAt    DateTime?
+  lastLoginAt        DateTime?
+  lastSeenAt         DateTime?
+  failedLoginCount   Int        @default(0)
+  lockedUntil        DateTime?
+  mustChangePassword Boolean    @default(false)
+  adminNotes         String?
+  companies          Company[]
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  @@index([status])
+}
+
+/// Registro imutável de ações administrativas e sensíveis.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actorName String?
+  targetId  String?
+  action    String
+  details   Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([targetId, createdAt])
+  @@index([createdAt])
+}
+
+/// Tentativas de login (sucesso e falha) para segurança e suporte.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  userId    String?
+  success   Boolean
+  reason    String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([userId, createdAt])
 }
 
 model Company {

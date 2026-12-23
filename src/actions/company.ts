@@ -2,18 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { requireActiveUserId as requireUserId } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { companyBackupSchema, logoDataUrlSchema } from "@/lib/backup-schema";
 import type { CompanyBackupJSON, CompanyDTO } from "@/types/domain";
 
-async function requireUserId(): Promise<string> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    throw new Error("Não autenticado");
-  }
-  return session.user.id;
-}
 
 const companyInputSchema = z.object({
   name: z.string().trim().min(1, "Informe o nome da empresa").max(200),

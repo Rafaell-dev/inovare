@@ -46,7 +46,7 @@ function serializeCompany(c: {
 export default async function DashboardPage() {
   const session = await auth();
   if (!session?.user?.id) {
-    redirect("/login");
+    redirect("/api/session/expired");
   }
 
   const userId = session.user.id;

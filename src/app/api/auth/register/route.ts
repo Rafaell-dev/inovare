@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { DEFAULT_COMPANY_CREATE } from "@/lib/default-company";
+import { logAudit } from "@/lib/audit";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Informe seu nome completo").max(120),
@@ -10,6 +12,9 @@ const registerSchema = z.object({
     .string()
     .min(6, "A senha deve ter pelo menos 6 caracteres")
     .max(72, "A senha deve ter no máximo 72 caracteres"),
+  phone: z.string().trim().max(30).optional().default(""),
+  organizationName: z.string().trim().max(200).optional().default(""),
+  signupNote: z.string().trim().max(500).optional().default(""),
 });
 
 export async function POST(req: Request) {
@@ -34,34 +39,25 @@ export async function POST(req: Request) {
 
     const passwordHash = await bcrypt.hash(parsed.data.password, 12);
 
+    // Novo cadastro público SEMPRE entra como PENDING: só acessa após liberação no painel admin.
     const user = await prisma.user.create({
       data: {
         name: parsed.data.name,
         email,
         passwordHash,
         role: "USER",
-        companies: {
-          create: {
-            name: "Minha Empresa",
-            cityState: "Garanhuns/PE",
-            activityType: "GERAL",
-            extraHourPct: 50,
-            nightExtraPct: 20,
-            shifts: {
-              create: [
-                { code: "M", name: "Comercial", startTime: "08:00", endTime: "17:00", breakMinutes: 60 },
-                { code: "T", name: "Tarde", startTime: "13:00", endTime: "21:24", breakMinutes: 60 },
-                { code: "N", name: "Noite", startTime: "22:00", endTime: "05:00", breakMinutes: 60 },
-                { code: "P", name: "Plantão 12h", startTime: "07:00", endTime: "19:00", breakMinutes: 60 },
-              ],
-            },
-          },
-        },
+        status: "PENDING",
+        phone: parsed.data.phone || null,
+        organizationName: parsed.data.organizationName || null,
+        signupNote: parsed.data.signupNote || null,
+        companies: { create: DEFAULT_COMPANY_CREATE },
       },
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, status: true },
     });
 
-    return NextResponse.json({ user }, { status: 201 });
+    await logAudit({ targetId: user.id, action: "USER_SIGNUP" });
+
+    return NextResponse.json({ user, pendingApproval: true }, { status: 201 });
   } catch (error) {
     console.error(
       "Erro no cadastro:",

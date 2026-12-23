@@ -14,7 +14,7 @@ function isLocalHostname(hostname: string): boolean {
  * Resolve a origem pública real da requisição atrás de proxy reverso (Nginx/Caddy/Traefik).
  * Evita redirecionamentos para http://localhost:3000 em produção.
  */
-function resolvePublicOrigin(request: Request & { nextUrl: URL }): string {
+export function resolvePublicOrigin(request: Request & { nextUrl: URL }): string {
   const forwardedHost = request.headers
     .get("x-forwarded-host")
     ?.split(",")[0]
@@ -67,6 +67,7 @@ export const authConfig = {
         pathname.startsWith("/login") ||
         pathname.startsWith("/cadastro") ||
         pathname.startsWith("/api/auth") ||
+        pathname.startsWith("/api/session/expired") ||
         pathname.startsWith("/api/health");
 
       const publicOrigin = resolvePublicOrigin(request);
@@ -90,6 +91,12 @@ export const authConfig = {
         return Response.redirect(loginUrl);
       }
 
+      // Primeira barreira (edge) da área administrativa. A checagem definitiva
+      // é feita no servidor com o papel revalidado no banco (src/lib/session.ts).
+      if (pathname.startsWith("/admin") && auth?.user?.role !== "ADMIN") {
+        return Response.redirect(new URL("/", publicOrigin));
+      }
+
       return true;
     },
     jwt({ token, user }) {
@@ -103,6 +110,7 @@ export const authConfig = {
       if (session.user && token.id) {
         session.user.id = token.id as string;
         session.user.role = (token.role as "ADMIN" | "USER") ?? "USER";
+        session.user.mustChangePassword = Boolean(token.mustChangePassword);
       }
       return session;
     },

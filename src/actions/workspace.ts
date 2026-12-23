@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { requireActiveUserId as requireUserId } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { addDaysUTC, getPrevYearMonth } from "@/lib/utils";
 
@@ -18,13 +18,6 @@ import type {
   ShiftDTO,
 } from "@/types/domain";
 
-async function requireUserId(): Promise<string> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    throw new Error("Não autenticado");
-  }
-  return session.user.id;
-}
 
 export async function getUserCompanies(): Promise<CompanyDTO[]> {
   const userId = await requireUserId();
