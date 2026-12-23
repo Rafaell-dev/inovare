@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -20,6 +21,7 @@ import {
   UserCheck,
   ShieldCheck,
   Loader2,
+  KeyRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -983,13 +985,24 @@ export function DashboardShell({
             </nav>
 
             {/* Rodapé institucional na sidebar */}
-            <div className="border-t border-white/10 p-4 text-[11px] text-white/65 space-y-1">
-              <div className="flex items-center gap-1.5 text-white/90 font-semibold">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#FE7001]" />
-                Suporte Inovare
+            <div className="border-t border-white/10 p-4 text-[11px] text-white/65 space-y-2">
+              {user.role === "ADMIN" && (
+                <Link
+                  href="/admin"
+                  className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  <ShieldCheck className="h-4 w-4 text-[#FE7001]" />
+                  Painel Admin
+                </Link>
+              )}
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-white/90 font-semibold">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#FE7001]" />
+                  Suporte Inovare
+                </div>
+                <p className="truncate">{INOVARE_BRAND.phones}</p>
+                <p className="truncate">{INOVARE_BRAND.website}</p>
               </div>
-              <p className="truncate">{INOVARE_BRAND.phones}</p>
-              <p className="truncate">{INOVARE_BRAND.website}</p>
             </div>
           </div>
         </aside>
@@ -1060,6 +1073,20 @@ export function DashboardShell({
                       </button>
                     );
                   })}
+                  {user.role === "ADMIN" && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="mt-3 flex w-full items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 text-left text-white hover:bg-white/20"
+                    >
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E4770C]">
+                        <ShieldCheck className="h-4 w-4" />
+                      </div>
+                      <span className="font-heading text-sm font-bold">
+                        Painel Admin
+                      </span>
+                    </Link>
+                  )}
                 </nav>
               </motion.aside>
             </>
@@ -1116,6 +1143,15 @@ export function DashboardShell({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {user.role === "ADMIN" && (
+                <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex">
+                  <Link href="/admin">
+                    <ShieldCheck className="h-4 w-4 text-[#E4770C]" />
+                    <span>Painel Admin</span>
+                  </Link>
+                </Button>
+              )}
+
               <Button
                 size="sm"
                 variant="outline"
@@ -1144,6 +1180,18 @@ export function DashboardShell({
                   {user.name}
                 </span>
               </div>
+
+              <Button
+                asChild
+                size="sm"
+                variant="ghost"
+                className="text-muted-foreground hover:text-primary"
+                title="Alterar senha"
+              >
+                <Link href="/trocar-senha" aria-label="Alterar senha">
+                  <KeyRound className="h-4 w-4" />
+                </Link>
+              </Button>
 
               <Button
                 size="sm"
