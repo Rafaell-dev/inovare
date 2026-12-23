@@ -28,6 +28,13 @@ async function registerUser(tag: string) {
   return { email, password, res, body };
 }
 
+async function activateUser(email: string) {
+  return prisma.user.update({
+    where: { email },
+    data: { status: "ACTIVE", approvedAt: new Date() },
+  });
+}
+
 function mergeCookies(jar: Map<string, string>, headers: Headers) {
   const setCookies =
     typeof headers.getSetCookie === "function"
@@ -138,6 +145,85 @@ describe("Auditoria de Segurança — Inovare Nova Jornada", () => {
     expect(res.headers.get("x-powered-by")).toBeNull();
   });
 
+  it("impede login de usuário PENDING, bloqueia /admin para USER e revoga sessão ao suspender", async () => {
+    const pendingUser = await registerUser("pending");
+    expect(pendingUser.res.status).toBe(201);
+    expect(pendingUser.body.pendingApproval).toBe(true);
+
+    const dbPending = await prisma.user.findUniqueOrThrow({
+      where: { email: pendingUser.email },
+      include: { companies: true },
+    });
+    expect(dbPending.status).toBe("PENDING");
+
+    // Usuário PENDING não consegue autenticar e não acessa /api/documents/generate
+    const pendingSession = await loginWithCredentials(
+      pendingUser.email,
+      pendingUser.password
+    );
+    const pendingDocRes = await fetch(`${BASE_URL}/api/documents/generate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieHeader(pendingSession.jar),
+      },
+      body: JSON.stringify({
+        template: "COMUNICADO",
+        companyId: dbPending.companies[0].id,
+      }),
+    });
+    expect(pendingDocRes.status).toBe(401);
+
+    // Após aprovação (ACTIVE), consegue logar mas USER comum é redirecionado de /admin para /
+    await activateUser(pendingUser.email);
+    const activeSession = await loginWithCredentials(
+      pendingUser.email,
+      pendingUser.password
+    );
+    const adminRes = await fetch(`${BASE_URL}/admin`, {
+      redirect: "manual",
+      headers: { Cookie: cookieHeader(activeSession.jar) },
+    });
+    expect([302, 303, 307, 308]).toContain(adminRes.status);
+    const loc = adminRes.headers.get("location") ?? "";
+    expect(loc.endsWith("/") || loc === "/").toBe(true);
+
+    // Confirma que a sessão ativa funciona antes da suspensão
+    const beforeSuspend = await fetch(`${BASE_URL}/api/documents/generate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieHeader(activeSession.jar),
+      },
+      body: JSON.stringify({
+        template: "COMUNICADO",
+        companyId: dbPending.companies[0].id,
+      }),
+    });
+    expect(beforeSuspend.status).toBe(200);
+
+    // Ao suspender e incrementar sessionVersion, a sessão existente cai imediatamente (401)
+    await prisma.user.update({
+      where: { email: pendingUser.email },
+      data: {
+        status: "SUSPENDED",
+        sessionVersion: { increment: 1 },
+      },
+    });
+    const afterSuspend = await fetch(`${BASE_URL}/api/documents/generate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieHeader(activeSession.jar),
+      },
+      body: JSON.stringify({
+        template: "COMUNICADO",
+        companyId: dbPending.companies[0].id,
+      }),
+    });
+    expect(afterSuspend.status).toBe(401);
+  });
+
   it("impede IDOR multi-tenant entre Usuário A e Usuário B e não vaza passwordHash", async () => {
     const userA = await registerUser("a");
     const userB = await registerUser("b");
@@ -146,6 +232,9 @@ describe("Auditoria de Segurança — Inovare Nova Jornada", () => {
     expect(userB.res.status).toBe(201);
     expect(JSON.stringify(userA.body)).not.toContain("passwordHash");
     expect(JSON.stringify(userB.body)).not.toContain("passwordHash");
+
+    await activateUser(userA.email);
+    await activateUser(userB.email);
 
     const dbUserA = await prisma.user.findUniqueOrThrow({
       where: { email: userA.email },
@@ -197,6 +286,7 @@ describe("Auditoria de Segurança — Inovare Nova Jornada", () => {
 
   it("rejeita payloads inválidos, mass assignment e oversized no /api/documents/generate e backup JSON", async () => {
     const user = await registerUser("val");
+    await activateUser(user.email);
     const session = await loginWithCredentials(user.email, user.password);
 
     // Payload inválido (template inexistente + scheduleRows > 14)
