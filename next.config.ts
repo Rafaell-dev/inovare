@@ -21,6 +21,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  serverExternalPackages: ["pg", "@prisma/adapter-pg"],
   images: {
     unoptimized: true,
   },
