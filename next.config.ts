@@ -21,7 +21,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
-  serverExternalPackages: ["pg", "@prisma/adapter-pg"],
+  serverExternalPackages: ["pg", "@prisma/adapter-pg", "@prisma/client"],
+  outputFileTracingIncludes: {
+    "/*": ["./node_modules/.prisma/client/query_compiler_bg.wasm"],
+  },
   images: {
     unoptimized: true,
   },

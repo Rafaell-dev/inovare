@@ -2,9 +2,9 @@ import { chromium } from "@playwright/test";
 import {
   ActivityType,
   EmployeeRegime,
-  PrismaClient,
   RuleMode,
 } from "@prisma/client";
+import { createPrismaClient } from "../src/lib/prisma";
 import { spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -34,13 +34,41 @@ function loadEnvValue(key: string, fallback: string): string {
   return fallback;
 }
 
+function loadEnvFile() {
+  const envPath = path.resolve(process.cwd(), ".env");
+  if (!fs.existsSync(envPath)) return;
+
+  const content = fs.readFileSync(envPath, "utf-8");
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eqIdx = line.indexOf("=");
+    if (eqIdx === -1) continue;
+
+    const key = line.slice(0, eqIdx).trim();
+    let value = line.slice(eqIdx + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    if (process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+}
+
+loadEnvFile();
+
 const ADMIN_EMAIL = loadEnvValue(
   "SEED_ADMIN_EMAIL",
   "admin@inovaregaranhuns.com.br"
 ).toLowerCase();
 const ADMIN_PASSWORD = loadEnvValue("SEED_ADMIN_PASSWORD", "Inovare@2026");
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 async function ensureDemoCompany() {
   const user = await prisma.user.findUnique({ where: { email: ADMIN_EMAIL } });

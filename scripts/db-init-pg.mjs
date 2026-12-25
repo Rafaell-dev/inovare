@@ -75,10 +75,17 @@ async function main() {
       return;
     }
 
+    const schemaRes = await client.query("SELECT current_schema() AS sch");
+    const currentSchema = schemaRes.rows[0]?.sch;
+    const effectiveSql =
+      currentSchema === "public"
+        ? sql.replace(/^\s*CREATE SCHEMA IF NOT EXISTS "public";\s*$/gm, "")
+        : sql;
+
     console.log("Aplicando prisma/schema.sql em transação...");
     await client.query("BEGIN");
     try {
-      await client.query(sql);
+      await client.query(effectiveSql);
       await client.query("COMMIT");
     } catch (sqlErr) {
       await client.query("ROLLBACK").catch(() => {});

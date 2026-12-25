@@ -1,5 +1,5 @@
 import { describe, it, expect, afterAll } from "vitest";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "@/lib/prisma";
 import { companyBackupSchema, logoDataUrlSchema } from "@/lib/backup-schema";
 import { ADMIN_BASE_PATH, ADMIN_LOGIN_PATH } from "@/lib/admin-path";
 import {
@@ -11,7 +11,7 @@ import { buildDocxBuffer, sanitizeXmlText } from "@/core/documents/docx-builder"
 import { buildRenderedDocument } from "@/core/documents/templates";
 
 const BASE_URL = process.env.SEC_TEST_BASE_URL || "http://localhost:3000";
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const createdEmails: string[] = [];
 
