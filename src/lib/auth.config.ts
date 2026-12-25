@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from "next-auth";
+import { ADMIN_BASE_PATH, ADMIN_LOGIN_PATH } from "@/lib/admin-path";
 
 function isLocalHostname(hostname: string): boolean {
   const lower = hostname.toLowerCase();
@@ -63,18 +64,25 @@ export const authConfig = {
       const isLoggedIn = !!auth?.user;
       const { pathname, search } = request.nextUrl;
 
+      const isAdminArea = pathname.startsWith(ADMIN_BASE_PATH);
+      const isAdminLogin = pathname === ADMIN_LOGIN_PATH;
+
       const isPublicRoute =
         pathname.startsWith("/login") ||
         pathname.startsWith("/cadastro") ||
         pathname.startsWith("/api/auth") ||
         pathname.startsWith("/api/session/expired") ||
-        pathname.startsWith("/api/health");
+        pathname.startsWith("/api/health") ||
+        isAdminLogin;
 
       const publicOrigin = resolvePublicOrigin(request);
 
       if (isPublicRoute) {
         if (isLoggedIn && (pathname === "/login" || pathname === "/cadastro")) {
           return Response.redirect(new URL("/", publicOrigin));
+        }
+        if (isLoggedIn && isAdminLogin && auth?.user?.role === "ADMIN") {
+          return Response.redirect(new URL(ADMIN_BASE_PATH, publicOrigin));
         }
         return true;
       }
@@ -83,9 +91,10 @@ export const authConfig = {
         if (pathname.startsWith("/api/")) {
           return Response.json({ error: "Não autenticado" }, { status: 401 });
         }
-        const loginUrl = new URL("/login", publicOrigin);
+        const loginPath = isAdminArea ? ADMIN_LOGIN_PATH : "/login";
+        const loginUrl = new URL(loginPath, publicOrigin);
         const callbackPath = `${pathname}${search}`;
-        if (callbackPath && callbackPath !== "/login") {
+        if (callbackPath && callbackPath !== loginPath) {
           loginUrl.searchParams.set("callbackUrl", callbackPath);
         }
         return Response.redirect(loginUrl);
@@ -93,7 +102,7 @@ export const authConfig = {
 
       // Primeira barreira (edge) da área administrativa. A checagem definitiva
       // é feita no servidor com o papel revalidado no banco (src/lib/session.ts).
-      if (pathname.startsWith("/admin") && auth?.user?.role !== "ADMIN") {
+      if (isAdminArea && !isAdminLogin && auth?.user?.role !== "ADMIN") {
         return Response.redirect(new URL("/", publicOrigin));
       }
 
@@ -111,6 +120,7 @@ export const authConfig = {
         session.user.id = token.id as string;
         session.user.role = (token.role as "ADMIN" | "USER") ?? "USER";
         session.user.mustChangePassword = Boolean(token.mustChangePassword);
+        session.user.passwordExpired = Boolean(token.passwordExpired);
       }
       return session;
     },

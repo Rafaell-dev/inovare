@@ -56,7 +56,7 @@ export default async function AdminAuditPage({
     };
     for (const [k, v] of Object.entries(base)) if (v) params.set(k, v);
     const s = params.toString();
-    return `/admin/auditoria${s ? `?${s}` : ""}`;
+    return `/gestao-interna-9k4m/auditoria${s ? `?${s}` : ""}`;
   }
 
   let total = 0;
@@ -146,7 +146,7 @@ export default async function AdminAuditPage({
 
       <div className="flex gap-2 border-b border-border">
         <Link
-          href="/admin/auditoria"
+          href="/gestao-interna-9k4m/auditoria"
           className={cn(
             "inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors",
             tab === "audit"
@@ -158,7 +158,7 @@ export default async function AdminAuditPage({
           Ações administrativas
         </Link>
         <Link
-          href="/admin/auditoria?tab=logins"
+          href="/gestao-interna-9k4m/auditoria?tab=logins"
           className={cn(
             "inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors",
             tab === "logins"
@@ -173,7 +173,7 @@ export default async function AdminAuditPage({
 
       <Card>
         <CardContent className="p-4">
-          <form className="flex flex-col gap-2 sm:flex-row" action="/admin/auditoria">
+          <form className="flex flex-col gap-2 sm:flex-row" action="/gestao-interna-9k4m/auditoria">
             {tab === "logins" && <input type="hidden" name="tab" value="logins" />}
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -257,7 +257,7 @@ export default async function AdminAuditPage({
                       <td className="px-4 py-3">
                         {target ? (
                           <Link
-                            href={`/admin/usuarios/${target.id}`}
+                            href={`/gestao-interna-9k4m/usuarios/${target.id}`}
                             className="font-medium text-primary hover:underline"
                           >
                             {target.name}{" "}
@@ -306,7 +306,7 @@ export default async function AdminAuditPage({
                     <td className="px-4 py-3">
                       {row.userId ? (
                         <Link
-                          href={`/admin/usuarios/${row.userId}`}
+                          href={`/gestao-interna-9k4m/usuarios/${row.userId}`}
                           className="font-medium text-primary hover:underline"
                         >
                           {row.email}

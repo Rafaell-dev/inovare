@@ -78,13 +78,27 @@ model User {
   lastSeenAt         DateTime?
   failedLoginCount   Int        @default(0)
   lockedUntil        DateTime?
-  mustChangePassword Boolean    @default(false)
+  mustChangePassword Boolean           @default(false)
+  passwordChangedAt  DateTime          @default(now())
+  passwordExpiresAt  DateTime?
+  passwordHistory    PasswordHistory[]
   adminNotes         String?
   companies          Company[]
-  createdAt          DateTime   @default(now())
-  updatedAt          DateTime   @updatedAt
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
   @@index([status])
+}
+
+/// Histórico de senhas anteriores para impedir reutilização na rotação periódica.
+model PasswordHistory {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 /// Registro imutável de ações administrativas e sensíveis.

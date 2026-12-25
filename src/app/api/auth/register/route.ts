@@ -4,6 +4,10 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_COMPANY_CREATE } from "@/lib/default-company";
 import { logAudit } from "@/lib/audit";
+import {
+  computePasswordExpiry,
+  validatePasswordStrength,
+} from "@/lib/password-policy";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Informe seu nome completo").max(120),
@@ -28,6 +32,11 @@ export async function POST(req: Request) {
       );
     }
 
+    const strength = validatePasswordStrength(parsed.data.password);
+    if (!strength.ok) {
+      return NextResponse.json({ error: strength.error }, { status: 400 });
+    }
+
     const email = parsed.data.email.toLowerCase();
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
@@ -37,6 +46,7 @@ export async function POST(req: Request) {
       );
     }
 
+    const now = new Date();
     const passwordHash = await bcrypt.hash(parsed.data.password, 12);
 
     // Novo cadastro público SEMPRE entra como PENDING: só acessa após liberação no painel admin.
@@ -47,6 +57,8 @@ export async function POST(req: Request) {
         passwordHash,
         role: "USER",
         status: "PENDING",
+        passwordChangedAt: now,
+        passwordExpiresAt: computePasswordExpiry(now),
         phone: parsed.data.phone || null,
         organizationName: parsed.data.organizationName || null,
         signupNote: parsed.data.signupNote || null,

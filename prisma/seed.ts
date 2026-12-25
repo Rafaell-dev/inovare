@@ -1,26 +1,45 @@
 import { PrismaClient, EmployeeRegime, ActivityType, RuleMode } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import {
+  computePasswordExpiry,
+  generateRandomPassword,
+} from "../src/lib/password-policy";
 
 const prisma = new PrismaClient();
 
 async function main() {
   const email = (process.env.SEED_ADMIN_EMAIL || "admin@inovaregaranhuns.com.br").toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD || "Inovare@2026";
+  const envPassword = process.env.SEED_ADMIN_PASSWORD?.trim();
+  const generatedRandom = !envPassword;
+  const password = envPassword || generateRandomPassword(16);
   const name = process.env.SEED_ADMIN_NAME || "Administrador Inovare";
 
+  const now = new Date();
   const passwordHash = await bcrypt.hash(password, 12);
 
-  const user = await prisma.user.upsert({
-    where: { email },
-    update: {},
-    create: {
-      name,
-      email,
-      passwordHash,
-      role: "ADMIN",
-      status: "ACTIVE",
-    },
-  });
+  const existingUser = await prisma.user.findUnique({ where: { email } });
+  const user =
+    existingUser ??
+    (await prisma.user.create({
+      data: {
+        name,
+        email,
+        passwordHash,
+        role: "ADMIN",
+        status: "ACTIVE",
+        mustChangePassword: generatedRandom,
+        passwordChangedAt: now,
+        passwordExpiresAt: computePasswordExpiry(now),
+      },
+    }));
+
+  if (!existingUser && generatedRandom) {
+    console.log("====================================================");
+    console.log(`ADMIN CRIADO: ${email}`);
+    console.log(`PRIMEIRA SENHA ALEATÓRIA: ${password}`);
+    console.log("Troca obrigatória exigida no primeiro login.");
+    console.log("====================================================");
+  }
 
   const existingCompany = await prisma.company.findFirst({
     where: { userId: user.id },

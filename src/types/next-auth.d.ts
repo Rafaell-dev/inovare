@@ -8,6 +8,7 @@ declare module "next-auth" {
       id: string;
       role: UserRole;
       mustChangePassword: boolean;
+      passwordExpired: boolean;
     } & DefaultSession["user"];
   }
 
@@ -15,6 +16,7 @@ declare module "next-auth" {
     role?: UserRole;
     sessionVersion?: number;
     mustChangePassword?: boolean;
+    passwordExpired?: boolean;
   }
 }
 
@@ -24,6 +26,7 @@ declare module "next-auth/jwt" {
     role?: UserRole;
     sv?: number;
     mustChangePassword?: boolean;
+    passwordExpired?: boolean;
   }
 }
 
@@ -33,5 +36,6 @@ declare module "@auth/core/jwt" {
     role?: UserRole;
     sv?: number;
     mustChangePassword?: boolean;
+    passwordExpired?: boolean;
   }
 }

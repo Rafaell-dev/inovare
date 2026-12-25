@@ -66,10 +66,10 @@ export default async function AdminOverviewPage() {
   const totalUsers = byStatus.reduce((acc, s) => acc + s._count._all, 0);
 
   const kpis = [
-    { label: "Aguardando aprovação", value: statusCount.PENDING ?? 0, icon: Clock, tone: "text-amber-600 bg-amber-50", href: "/admin/usuarios?status=PENDING" },
-    { label: "Usuários ativos", value: statusCount.ACTIVE ?? 0, icon: UserCheck, tone: "text-emerald-600 bg-emerald-50", href: "/admin/usuarios?status=ACTIVE" },
-    { label: "Total de usuários", value: totalUsers, icon: Users, tone: "text-primary bg-primary/10", href: "/admin/usuarios" },
-    { label: "Novos cadastros (30 dias)", value: signups30, icon: UserPlus, tone: "text-sky-600 bg-sky-50", href: "/admin/usuarios?sort=recent" },
+    { label: "Aguardando aprovação", value: statusCount.PENDING ?? 0, icon: Clock, tone: "text-amber-600 bg-amber-50", href: "/gestao-interna-9k4m/usuarios?status=PENDING" },
+    { label: "Usuários ativos", value: statusCount.ACTIVE ?? 0, icon: UserCheck, tone: "text-emerald-600 bg-emerald-50", href: "/gestao-interna-9k4m/usuarios?status=ACTIVE" },
+    { label: "Total de usuários", value: totalUsers, icon: Users, tone: "text-primary bg-primary/10", href: "/gestao-interna-9k4m/usuarios" },
+    { label: "Novos cadastros (30 dias)", value: signups30, icon: UserPlus, tone: "text-sky-600 bg-sky-50", href: "/gestao-interna-9k4m/usuarios?sort=recent" },
     { label: "Acessaram (7 dias)", value: active7, icon: Activity, tone: "text-violet-600 bg-violet-50" },
     { label: "Acessaram (30 dias)", value: active30, icon: Activity, tone: "text-violet-600 bg-violet-50" },
     { label: "Empresas cadastradas", value: companies, icon: Building2, tone: "text-[#B85A00] bg-secondary/10" },
@@ -121,7 +121,7 @@ export default async function AdminOverviewPage() {
               <Clock className="h-4 w-4 text-amber-600" />
               Fila de aprovação
             </CardTitle>
-            <Link href="/admin/usuarios?status=PENDING" className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+            <Link href="/gestao-interna-9k4m/usuarios?status=PENDING" className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
               Ver todos <ArrowRight className="h-3 w-3" />
             </Link>
           </CardHeader>
@@ -133,7 +133,7 @@ export default async function AdminOverviewPage() {
                 {pendingUsers.map((u) => (
                   <li key={u.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                      <Link href={`/admin/usuarios/${u.id}`} className="font-semibold text-inovare-deep hover:underline">
+                      <Link href={`/gestao-interna-9k4m/usuarios/${u.id}`} className="font-semibold text-inovare-deep hover:underline">
                         {u.name}
                       </Link>
                       <p className="truncate text-xs text-muted-foreground">
@@ -159,7 +159,7 @@ export default async function AdminOverviewPage() {
               {(Object.keys(USER_STATUS_LABELS) as (keyof typeof USER_STATUS_LABELS)[]).map((s) => (
                 <Link
                   key={s}
-                  href={`/admin/usuarios?status=${s}`}
+                  href={`/gestao-interna-9k4m/usuarios?status=${s}`}
                   className="flex items-center justify-between rounded-md px-2 py-1.5 text-sm hover:bg-muted"
                 >
                   <Badge variant={USER_STATUS_BADGE[s]}>{USER_STATUS_LABELS[s]}</Badge>
@@ -183,7 +183,7 @@ export default async function AdminOverviewPage() {
                 <ul className="space-y-2">
                   {expiringSoon.map((u) => (
                     <li key={u.id} className="flex items-center justify-between gap-2 text-sm">
-                      <Link href={`/admin/usuarios/${u.id}`} className="truncate font-medium hover:underline">
+                      <Link href={`/gestao-interna-9k4m/usuarios/${u.id}`} className="truncate font-medium hover:underline">
                         {u.name}
                       </Link>
                       <span className="shrink-0 text-xs text-muted-foreground">

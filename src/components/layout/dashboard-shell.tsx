@@ -988,7 +988,7 @@ export function DashboardShell({
             <div className="border-t border-white/10 p-4 text-[11px] text-white/65 space-y-2">
               {user.role === "ADMIN" && (
                 <Link
-                  href="/admin"
+                  href="/gestao-interna-9k4m"
                   className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
                 >
                   <ShieldCheck className="h-4 w-4 text-[#FE7001]" />
@@ -1075,7 +1075,7 @@ export function DashboardShell({
                   })}
                   {user.role === "ADMIN" && (
                     <Link
-                      href="/admin"
+                      href="/gestao-interna-9k4m"
                       onClick={() => setMobileMenuOpen(false)}
                       className="mt-3 flex w-full items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 text-left text-white hover:bg-white/20"
                     >
@@ -1145,7 +1145,7 @@ export function DashboardShell({
             <div className="flex items-center gap-2 shrink-0">
               {user.role === "ADMIN" && (
                 <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex">
-                  <Link href="/admin">
+                  <Link href="/gestao-interna-9k4m">
                     <ShieldCheck className="h-4 w-4 text-[#E4770C]" />
                     <span>Painel Admin</span>
                   </Link>

@@ -41,7 +41,7 @@ export async function requireAdmin(): Promise<{ id: string; name: string }> {
 export async function requireAdminPage() {
   const session = await auth();
   if (!session?.user?.id) {
-    redirect("/api/session/expired");
+    redirect("/api/session/expired?to=admin");
   }
   if (session.user.role !== "ADMIN") {
     redirect("/");

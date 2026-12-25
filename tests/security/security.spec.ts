@@ -1,6 +1,12 @@
 import { describe, it, expect, afterAll } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { companyBackupSchema, logoDataUrlSchema } from "@/lib/backup-schema";
+import { ADMIN_BASE_PATH, ADMIN_LOGIN_PATH } from "@/lib/admin-path";
+import {
+  generateRandomPassword,
+  isPasswordExpired,
+  validatePasswordStrength,
+} from "@/lib/password-policy";
 import { buildDocxBuffer, sanitizeXmlText } from "@/core/documents/docx-builder";
 import { buildRenderedDocument } from "@/core/documents/templates";
 
@@ -106,6 +112,18 @@ describe("Auditoria de Segurança — Inovare Nova Jornada", () => {
     expect([302, 303, 307, 308]).toContain(pageRes.status);
     expect(pageRes.headers.get("location") ?? "").toContain("/login");
 
+    // Área admin tem rota própria de login independente de /login
+    const adminUnauthRes = await fetch(`${BASE_URL}${ADMIN_BASE_PATH}`, {
+      redirect: "manual",
+    });
+    expect([302, 303, 307, 308]).toContain(adminUnauthRes.status);
+    expect(adminUnauthRes.headers.get("location") ?? "").toContain(
+      ADMIN_LOGIN_PATH
+    );
+
+    const adminLoginRes = await fetch(`${BASE_URL}${ADMIN_LOGIN_PATH}`);
+    expect(adminLoginRes.status).toBe(200);
+
     // Atrás de proxy reverso em produção, nunca pode redirecionar para localhost:3000
     const proxiedRes = await fetch(`${BASE_URL}/`, {
       redirect: "manual",
@@ -174,19 +192,26 @@ describe("Auditoria de Segurança — Inovare Nova Jornada", () => {
     });
     expect(pendingDocRes.status).toBe(401);
 
-    // Após aprovação (ACTIVE), consegue logar mas USER comum é redirecionado de /admin para /
+    // Após aprovação (ACTIVE), consegue logar mas USER comum é redirecionado da rota admin para /
     await activateUser(pendingUser.email);
     const activeSession = await loginWithCredentials(
       pendingUser.email,
       pendingUser.password
     );
-    const adminRes = await fetch(`${BASE_URL}/admin`, {
+    const adminRes = await fetch(`${BASE_URL}${ADMIN_BASE_PATH}`, {
       redirect: "manual",
       headers: { Cookie: cookieHeader(activeSession.jar) },
     });
     expect([302, 303, 307, 308]).toContain(adminRes.status);
     const loc = adminRes.headers.get("location") ?? "";
     expect(loc.endsWith("/") || loc === "/").toBe(true);
+
+    // Rota óbvia antiga /admin não deve existir (404)
+    const oldAdminRes = await fetch(`${BASE_URL}/admin`, {
+      redirect: "manual",
+      headers: { Cookie: cookieHeader(activeSession.jar) },
+    });
+    expect(oldAdminRes.status).toBe(404);
 
     // Confirma que a sessão ativa funciona antes da suspensão
     const beforeSuspend = await fetch(`${BASE_URL}/api/documents/generate`, {
@@ -429,5 +454,33 @@ describe("Auditoria de Segurança — Inovare Nova Jornada", () => {
     expect(bufWithLogo.length).toBeGreaterThan(5000);
     // Verifica que o ZIP do .docx contém word/media/ (imagem embutida)
     expect(bufWithLogo.includes(Buffer.from("word/media/"))).toBe(true);
+  });
+
+  it("gera primeiras senhas aleatórias fortes e detecta expiração na rotação", () => {
+    const p1 = generateRandomPassword(14);
+    const p2 = generateRandomPassword(14);
+    expect(p1).not.toBe(p2);
+    expect(validatePasswordStrength(p1).ok).toBe(true);
+    expect(validatePasswordStrength(p2).ok).toBe(true);
+    expect(validatePasswordStrength("fraca1").ok).toBe(false);
+
+    const now = new Date("2026-12-23T12:00:00Z");
+    const oldChanged = new Date(now.getTime() - 91 * 24 * 60 * 60 * 1000);
+    const freshChanged = new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000);
+    expect(
+      isPasswordExpired({ passwordChangedAt: oldChanged, passwordExpiresAt: null }, now)
+    ).toBe(true);
+    expect(
+      isPasswordExpired({ passwordChangedAt: freshChanged, passwordExpiresAt: null }, now)
+    ).toBe(false);
+    expect(
+      isPasswordExpired(
+        {
+          passwordChangedAt: freshChanged,
+          passwordExpiresAt: new Date(now.getTime() - 1000),
+        },
+        now
+      )
+    ).toBe(true);
   });
 });

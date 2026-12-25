@@ -145,7 +145,7 @@ export function CreateUserDialog() {
 
               <DialogFooter>
                 <Button asChild variant="outline">
-                  <Link href={`/admin/usuarios/${created.userId}`}>Abrir ficha</Link>
+                  <Link href={`/gestao-interna-9k4m/usuarios/${created.userId}`}>Abrir ficha</Link>
                 </Button>
                 <Button type="button" onClick={handleClose}>
                   Fechar

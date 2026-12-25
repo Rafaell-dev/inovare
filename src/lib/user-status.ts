@@ -31,6 +31,8 @@ export const LOGIN_ERROR_MESSAGES: Record<string, string> = {
     "Seu período de acesso expirou. Entre em contato com o suporte para renovar.",
   locked:
     "Muitas tentativas de login sem sucesso. Aguarde 15 minutos e tente novamente.",
+  admin_only:
+    "Esta área é exclusiva para contas de administrador.",
 };
 
 export const LOGIN_REASON_LABELS: Record<string, string> = {
@@ -41,6 +43,7 @@ export const LOGIN_REASON_LABELS: Record<string, string> = {
   SUSPENDED: "Acesso suspenso",
   REJECTED: "Cadastro recusado",
   EXPIRED: "Acesso expirado",
+  ADMIN_ONLY: "Acesso negado (não-admin)",
 };
 
 export const MAX_FAILED_LOGINS = 5;

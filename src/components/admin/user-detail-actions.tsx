@@ -543,7 +543,7 @@ export function DeleteUserDialog({
         }
         toast.success("Usuário excluído permanentemente.");
         setOpen(false);
-        router.push("/admin/usuarios");
+        router.push("/gestao-interna-9k4m/usuarios");
         router.refresh();
       } catch {
         toast.error("Não foi possível excluir o usuário.");

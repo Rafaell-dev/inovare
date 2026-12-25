@@ -107,7 +107,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
     };
     for (const [k, v] of Object.entries(base)) if (v) params.set(k, v);
     const s = params.toString();
-    return `/admin/usuarios${s ? `?${s}` : ""}`;
+    return `/gestao-interna-9k4m/usuarios${s ? `?${s}` : ""}`;
   }
 
   const chips: { label: string; href: string; active: boolean }[] = [
@@ -134,7 +134,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
 
       <Card>
         <CardContent className="space-y-3 p-4">
-          <form className="flex flex-col gap-2 sm:flex-row" action="/admin/usuarios">
+          <form className="flex flex-col gap-2 sm:flex-row" action="/gestao-interna-9k4m/usuarios">
             {status && <input type="hidden" name="status" value={status} />}
             {filter && <input type="hidden" name="filter" value={filter} />}
             <div className="relative flex-1">
@@ -212,7 +212,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
                 return (
                   <tr key={u.id} className="hover:bg-muted/30">
                     <td className="px-4 py-3">
-                      <Link href={`/admin/usuarios/${u.id}`} className="font-semibold text-inovare-deep hover:underline">
+                      <Link href={`/gestao-interna-9k4m/usuarios/${u.id}`} className="font-semibold text-inovare-deep hover:underline">
                         {u.name}
                       </Link>
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -243,7 +243,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
                           <PendingQuickActions userId={u.id} userName={u.name} />
                         ) : (
                           <Button asChild size="sm" variant="ghost">
-                            <Link href={`/admin/usuarios/${u.id}`}>Gerenciar</Link>
+                            <Link href={`/gestao-interna-9k4m/usuarios/${u.id}`}>Gerenciar</Link>
                           </Button>
                         )}
                       </div>

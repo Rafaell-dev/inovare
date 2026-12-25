@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { LayoutDashboard, Users, ScrollText, ArrowLeft, LogOut, ShieldCheck } from "lucide-react";
+import { ADMIN_LOGIN_PATH } from "@/lib/admin-path";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/admin", label: "Visão geral", icon: LayoutDashboard, exact: true },
-  { href: "/admin/usuarios", label: "Usuários", icon: Users, exact: false },
-  { href: "/admin/auditoria", label: "Auditoria", icon: ScrollText, exact: false },
+  { href: "/gestao-interna-9k4m", label: "Visão geral", icon: LayoutDashboard, exact: true },
+  { href: "/gestao-interna-9k4m/usuarios", label: "Usuários", icon: Users, exact: false },
+  { href: "/gestao-interna-9k4m/auditoria", label: "Auditoria", icon: ScrollText, exact: false },
 ];
 
 export function AdminNav({ userName, pendingCount }: { userName: string; pendingCount: number }) {
@@ -38,7 +39,7 @@ export function AdminNav({ userName, pendingCount }: { userName: string; pending
             </Link>
             <button
               type="button"
-              onClick={() => signOut({ callbackUrl: "/login" })}
+              onClick={() => signOut({ callbackUrl: ADMIN_LOGIN_PATH })}
               className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white"
               title="Sair"
             >
@@ -63,7 +64,7 @@ export function AdminNav({ userName, pendingCount }: { userName: string; pending
               >
                 <Icon className="h-4 w-4" />
                 {item.label}
-                {item.href === "/admin/usuarios" && pendingCount > 0 && (
+                {item.href === "/gestao-interna-9k4m/usuarios" && pendingCount > 0 && (
                   <span className="ml-auto rounded-full bg-[#E4770C] px-2 py-0.5 text-[11px] font-bold text-white">
                     {pendingCount}
                   </span>

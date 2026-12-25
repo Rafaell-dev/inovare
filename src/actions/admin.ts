@@ -1,6 +1,5 @@
 "use server";
 
-import { randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -9,6 +8,11 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { logAudit, type AuditAction } from "@/lib/audit";
 import { DEFAULT_COMPANY_CREATE } from "@/lib/default-company";
+import { adminPath } from "@/lib/admin-path";
+import {
+  computePasswordExpiry,
+  generateRandomPassword,
+} from "@/lib/password-policy";
 
 export type AdminActionResult<T = undefined> =
   | ({ ok: true } & (T extends undefined ? object : { data: T }))
@@ -28,8 +32,7 @@ function parseExpiry(value: string | null | undefined): Date | null {
 }
 
 function generateTempPassword(): string {
-  // 12 caracteres url-safe (~72 bits de entropia)
-  return randomBytes(9).toString("base64url");
+  return generateRandomPassword(14);
 }
 
 function fail(error: unknown): { ok: false; error: string } {
@@ -47,9 +50,9 @@ function fail(error: unknown): { ok: false; error: string } {
 }
 
 function revalidateUser(userId: string) {
-  revalidatePath("/admin");
-  revalidatePath("/admin/usuarios");
-  revalidatePath(`/admin/usuarios/${userId}`);
+  revalidatePath(adminPath());
+  revalidatePath(adminPath("/usuarios"));
+  revalidatePath(adminPath(`/usuarios/${userId}`));
 }
 
 async function getTarget(userId: string) {
@@ -239,8 +242,24 @@ export async function resetUserPassword(input: {
   try {
     const actor = await requireAdmin();
     const userId = idSchema.parse(input.userId);
-    await getTarget(userId);
+    const current = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, passwordHash: true },
+    });
+    if (!current) {
+      return { ok: false, error: "Usuário não encontrado" };
+    }
     const tempPassword = generateTempPassword();
+    const now = new Date();
+    const expiresAt = computePasswordExpiry(now);
+
+    await prisma.passwordHistory.create({
+      data: {
+        userId: current.id,
+        passwordHash: current.passwordHash,
+      },
+    });
+
     await applyChange({
       actor,
       userId,
@@ -248,6 +267,8 @@ export async function resetUserPassword(input: {
       data: {
         passwordHash: await bcrypt.hash(tempPassword, 12),
         mustChangePassword: true,
+        passwordChangedAt: now,
+        passwordExpiresAt: expiresAt,
         sessionVersion: { increment: 1 },
         failedLoginCount: 0,
         lockedUntil: null,
@@ -381,6 +402,7 @@ export async function createUser(
     if (exists) return { ok: false, error: "Já existe um usuário com este e-mail." };
 
     const tempPassword = generateTempPassword();
+    const now = new Date();
     const user = await prisma.user.create({
       data: {
         name: data.name,
@@ -389,10 +411,12 @@ export async function createUser(
         organizationName: data.organizationName || null,
         role: data.role,
         status: "ACTIVE",
-        approvedAt: new Date(),
+        approvedAt: now,
         approvedById: actor.id,
         accessExpiresAt: expiry,
         mustChangePassword: true,
+        passwordChangedAt: now,
+        passwordExpiresAt: computePasswordExpiry(now),
         passwordHash: await bcrypt.hash(tempPassword, 12),
         companies: { create: DEFAULT_COMPANY_CREATE },
       },
@@ -435,8 +459,8 @@ export async function deleteUser(input: { userId: string; confirmEmail: string }
       action: "USER_DELETED",
       details: { email: target.email, name: target.name },
     });
-    revalidatePath("/admin");
-    revalidatePath("/admin/usuarios");
+    revalidatePath(adminPath());
+    revalidatePath(adminPath("/usuarios"));
     return { ok: true };
   } catch (error) {
     return fail(error);

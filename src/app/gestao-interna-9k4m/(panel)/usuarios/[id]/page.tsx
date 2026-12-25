@@ -146,7 +146,7 @@ export default async function AdminUserDetailPage({
     <>
       <div className="space-y-3">
         <Link
-          href="/admin/usuarios"
+          href="/gestao-interna-9k4m/usuarios"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4" />
